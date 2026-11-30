@@ -31,11 +31,15 @@ departs from [design.md](design.md).
 | After M7: sign-in page's left panel; Orunbase credited beside Atomic CRM | done | #56 |
 | After M7: one MCP address, `https://mcp.brokecrm.cloud/mcp` | done; checked with API keys on stage and without a credential on prod. OAuth from a real assistant on prod not walked through | #57, #58 |
 | Other sessions: organization switching and invitations (CRM-13), per-organization branding (CRM-14), OAuth for the MCP server and the API's own domain (CRM-15), faster CI (CRM-16), the MCP approval page (CRM-17), deals without an amount (CRM-18) | merged; see their pull requests | #38, #42, #43, #48, #47, #51 |
+| Dependency security: the 150 open Dependabot alerts (Next.js 15.0.3 to 15.5.29, OpenNext Cloudflare 1.20.19, vitest 4, zod 4 in the console, turbo, and floors for brace-expansion, js-yaml, minimatch and postcss) (CRM-22) | built; `pnpm audit` clean | this PR |
 
 ## Departures from design.md
 
 - `pnpm-workspace.yaml` carries `packageExtensions` so the console and
-  crm-web resolve their own React types and zod (M0).
+  crm-web resolve their own React types and zod (M0). Since CRM-22 both
+  apps are on zod 4 and React 19 stable; the console left the React RC.
+  The same file carries `overrides` that lift vulnerable transitive
+  releases (CRM-22).
 - Contact emails are not unique per org (M1). Upstream keeps them in a JSON
   array and relies on merge to deduplicate; a uniqueness rule would break
   import. The per-org unique keys are the sales profile's subject and email
