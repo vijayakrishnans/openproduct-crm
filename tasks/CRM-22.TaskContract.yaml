@@ -1,0 +1,25 @@
+apiVersion: orun.io/v1
+kind: TaskContract
+metadata:
+  name: CRM-22
+  title: "Dependencies move to their patched releases, closing the open Dependabot alerts"
+spec:
+  goal: Every open Dependabot alert on the repository is fixed by a patched version, and the console still builds, typechecks and passes its tests.
+  affects:
+    - package.json
+    - pnpm-workspace.yaml
+    - pnpm-lock.yaml
+    - apps/web-console-next/package.json
+    - apps/web-console-next/src/components/ui/zod-form.tsx
+    - packages/cli/package.json
+    - packages/sdk/package.json
+    - packages/webhook-verifier/package.json
+    - tests/web-console-next/package.json
+    - tasks/CRM-22.TaskContract.yaml
+    - specs/epics/openproduct-crm-port/IMPLEMENTATION-STATUS.md
+  doneWhen:
+    - pnpm audit reports no known vulnerabilities
+    - next is 15.5.29, @opennextjs/cloudflare 1.20.19, vitest 4.1.12 or later, zod 4.6.7, turbo 2.11.13
+    - pnpm typecheck, pnpm lint, pnpm test and the console build pass
+    - the Dependabot alerts close once the change is on main
+  gates: []
