@@ -37,6 +37,13 @@ const CUSTOM_DOMAIN_MCP_HOSTS: Record<string, string> = {
   "stage.brokecrm.cloud": "https://mcp-stage.brokecrm.cloud",
 };
 
+/** Drops trailing slashes without a regex (`/\/+$/` backtracks on long runs of slashes). */
+function trimTrailingSlashes(value: string): string {
+  let end = value.length;
+  while (end > 0 && value.charCodeAt(end - 1) === 47) end--;
+  return value.slice(0, end);
+}
+
 /**
  * Where api-edge lives. On a deployed crm-web the Worker is named like
  * api-edge's with `crm-web` in its place, on the same workers.dev subdomain,
@@ -45,7 +52,7 @@ const CUSTOM_DOMAIN_MCP_HOSTS: Record<string, string> = {
  */
 export function apiBaseUrl(): string {
   const explicit = import.meta.env.VITE_API_URL as string | undefined;
-  if (explicit) return explicit.replace(/\/+$/, "");
+  if (explicit) return trimTrailingSlashes(explicit);
   const { protocol, hostname } = window.location;
   if (hostname.includes("-crm-web-")) {
     return `${protocol}//${hostname.replace("-crm-web-", "-api-edge-")}`;

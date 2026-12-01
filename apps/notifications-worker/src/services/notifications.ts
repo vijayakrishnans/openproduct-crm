@@ -16,7 +16,7 @@ import type { Env } from "../env.js";
 import { notificationPublicId, parseNotificationPublicId, parseOrgIdInput } from "../ids.js";
 import { emitEvent } from "../events-client.js";
 
-const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+const EMAIL_RE = /^[^\s@]+@[^\s@.]+(?:\.[^\s@.]+)+$/;
 const ALLOWED_CATEGORIES = new Set(["invitation", "billing", "security", "support", "product"]);
 
 /**

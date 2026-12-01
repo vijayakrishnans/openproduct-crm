@@ -122,6 +122,12 @@ const OAUTH_ERRORS: Record<string, string> = {
     "That account's email is not verified. Verify it with the provider, or sign in with an email code.",
   provider_unavailable: "That sign-in method is not available right now.",
 };
+const OAUTH_FAILED = "Sign-in did not complete. Please try again.";
+
+/** A reason the sign-in page knows, or "failed". Only this short code is kept in sessionStorage. */
+function oauthReason(code: string | null): string {
+  return code && Object.hasOwn(OAUTH_ERRORS, code) ? code : "failed";
+}
 
 /**
  * Handles the return from a provider, before the app starts (the fragment
@@ -146,22 +152,20 @@ export async function consumeOAuthReturn(): Promise<void> {
       setSession({ token, expiresAt, email: data.user?.email ?? "" });
     } catch {
       clearSession();
-      window.sessionStorage.setItem(OAUTH_ERROR_KEY, "Sign-in did not complete. Please try again.");
+      window.sessionStorage.setItem(OAUTH_ERROR_KEY, "failed");
     }
     return;
   }
-  window.sessionStorage.setItem(
-    OAUTH_ERROR_KEY,
-    OAUTH_ERRORS[error ?? ""] ?? "Sign-in did not complete. Please try again.",
-  );
+  window.sessionStorage.setItem(OAUTH_ERROR_KEY, oauthReason(error));
 }
 
 /** The message left by a failed provider sign-in, once. */
 export function takeOAuthError(): string | null {
   try {
-    const message = window.sessionStorage.getItem(OAUTH_ERROR_KEY);
-    if (message) window.sessionStorage.removeItem(OAUTH_ERROR_KEY);
-    return message;
+    const reason = window.sessionStorage.getItem(OAUTH_ERROR_KEY);
+    if (!reason) return null;
+    window.sessionStorage.removeItem(OAUTH_ERROR_KEY);
+    return Object.hasOwn(OAUTH_ERRORS, reason) ? OAUTH_ERRORS[reason] : OAUTH_FAILED;
   } catch {
     return null;
   }
@@ -178,7 +182,7 @@ function slugify(name: string): string {
     .replace(/[̀-ͯ]/g, "")
     .toLowerCase()
     .replace(/[^a-z0-9]+/g, "-")
-    .replace(/^-+|-+$/g, "")
+    .replace(/^-|-$/g, "")
     .slice(0, 40);
   const suffix = Math.random().toString(36).slice(2, 7);
   return `${base || "crm"}-${suffix}`;

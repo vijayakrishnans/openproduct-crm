@@ -70,6 +70,13 @@ interface PerformInput {
  * the high-level resource namespaces, but the public stable surface is
  * `OpenProductCRM` (the client class wired up in `index.ts`).
  */
+/** Drops trailing slashes without a regex (`/\/+$/` backtracks on long runs of slashes). */
+function trimTrailingSlashes(value: string): string {
+  let end = value.length;
+  while (end > 0 && value.charCodeAt(end - 1) === 47) end--;
+  return value.slice(0, end);
+}
+
 export class Transport {
   readonly baseUrl: string;
   readonly auth: AuthOption | undefined;
@@ -77,7 +84,7 @@ export class Transport {
   readonly fetchImpl: typeof fetch;
 
   constructor(options: ClientOptions) {
-    this.baseUrl = options.baseUrl.replace(/\/+$/, "");
+    this.baseUrl = trimTrailingSlashes(options.baseUrl);
     this.auth = options.auth;
     this.defaultHeaders = { ...(options.defaultHeaders ?? {}) };
     const fetchImpl = options.fetch ?? globalThis.fetch;
