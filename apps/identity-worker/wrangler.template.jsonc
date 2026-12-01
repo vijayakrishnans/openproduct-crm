@@ -49,6 +49,9 @@
       }
     },
     "stage": {
+      // Internal only (CRM-23): reached through api-edge's service binding. Its API-key routes
+      // take the caller from x-actor-* headers, which only api-edge may set.
+      "workers_dev": false,
       "vars": {
         "ENVIRONMENT": "stage",
         "DEBUG_DELIVERY": "true",
@@ -78,6 +81,9 @@
       ]
     },
     "prod": {
+      // Internal only (CRM-23): reached through api-edge's service binding. Its API-key routes
+      // take the caller from x-actor-* headers, which only api-edge may set.
+      "workers_dev": false,
       "vars": {
         "ENVIRONMENT": "prod",
         "DEBUG_DELIVERY": "false",
