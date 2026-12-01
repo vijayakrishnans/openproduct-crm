@@ -322,3 +322,24 @@ describe("every bundled workspace package is a declared dependsOn edge", () => {
     });
   }
 });
+
+// CRM-23: only the public surfaces answer on workers.dev. Every other worker is internal, reached
+// through service bindings, and some take the caller from x-actor-* headers that only api-edge
+// may set; a public workers.dev URL would let anyone forge those headers.
+describe("internal workers have no public workers.dev URL on stage and prod", () => {
+  // Public by design: the API edge, the console and the CRM web app.
+  const PUBLIC = new Set(["api-edge", "web-console-next", "crm-web"]);
+  const appsDir = path.join(ROOT, "apps");
+  const parse = (raw: string) => JSON.parse(raw.replace(/^\s*\/\/.*$/gm, "")) as { env?: Record<string, { workers_dev?: boolean }> };
+  for (const app of fs.readdirSync(appsDir)) {
+    const file = ["wrangler.template.jsonc", "wrangler.jsonc"].map((f) => path.join(appsDir, app, f)).find((f) => fs.existsSync(f));
+    if (!file || PUBLIC.has(app)) continue;
+    test(`${app}: workers_dev is false on stage and prod`, () => {
+      const env = parse(fs.readFileSync(file, "utf-8")).env ?? {};
+      for (const name of ["stage", "prod"]) {
+        if (!env[name]) continue;
+        expect([name, env[name]!.workers_dev]).toEqual([name, false]);
+      }
+    });
+  }
+});
