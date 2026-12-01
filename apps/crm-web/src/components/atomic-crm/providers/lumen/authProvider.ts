@@ -125,7 +125,7 @@ const OAUTH_ERRORS: Record<string, string> = {
 const OAUTH_FAILED = "Sign-in did not complete. Please try again.";
 
 /** A reason the sign-in page knows, or "failed". Only this short code is kept in sessionStorage. */
-function oauthReason(code: string | null): string {
+function failureCode(code: string | null): string {
   return code && Object.hasOwn(OAUTH_ERRORS, code) ? code : "failed";
 }
 
@@ -156,7 +156,7 @@ export async function consumeOAuthReturn(): Promise<void> {
     }
     return;
   }
-  window.sessionStorage.setItem(OAUTH_ERROR_KEY, oauthReason(error));
+  window.sessionStorage.setItem(OAUTH_ERROR_KEY, failureCode(error));
 }
 
 /** The message left by a failed provider sign-in, once. */
