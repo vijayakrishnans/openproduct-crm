@@ -8,13 +8,21 @@ test.describe("landing page", () => {
     await expect(page).toHaveTitle(/BrokeCRM/);
     // the credits and the links the page owes
     await expect(page.getByRole("link", { name: "Atomic CRM" }).first()).toHaveAttribute("href", "https://github.com/marmelab/atomic-crm");
-    await expect(page.getByRole("link", { name: "Orunbase" }).first()).toHaveAttribute("href", "https://orunbase.com");
+    await expect(page.getByRole("link", { name: "Orunbase", exact: true }).first()).toHaveAttribute("href", "https://orunbase.com");
     await expect(page.getByRole("link", { name: "openproduct" }).first()).toHaveAttribute("href", /openproduct\.live/);
     await expect(page.getByRole("link", { name: "Apache-2.0 licence" })).toHaveAttribute("href", /\/LICENSE$/);
     // the app has not started behind it
     await expect(page.getByLabel("Email")).toHaveCount(0);
 
-    await page.getByRole("link", { name: "Start free" }).first().click();
+    // the commitment, the way to support it, and the assistant's address
+    await expect(page.getByRole("heading", { level: 2, name: "Our commitment" })).toBeVisible();
+    await expect(page.getByRole("link", { name: "COMMITMENT.md" })).toHaveAttribute("href", /\/COMMITMENT\.md$/);
+    await expect(page.getByRole("link", { name: /^Come say hello/ })).toHaveAttribute("href", "https://www.producthunt.com/products/brokecrm");
+    await expect(page.getByRole("link", { name: "Support us on Patreon" })).toHaveAttribute("href", /patreon\.com/);
+    await expect(page.getByText("https://mcp.brokecrm.cloud/mcp").first()).toBeVisible();
+    await expect(page.getByRole("link", { name: /^The workspace/ })).toHaveAttribute("href", "https://openproduct.live/broke-crm/workspace");
+
+    await page.getByRole("link", { name: "Free forever" }).first().click();
     await expect(page.getByLabel("Email")).toBeVisible();
     await expect(page.getByRole("heading", { level: 1, name: "The CRM for teams with no CRM budget." })).toBeHidden();
   });
@@ -78,6 +86,20 @@ test.describe("landing page", () => {
       await expect(page.locator('link[rel="canonical"]')).toHaveAttribute("href", /^https:\/\/www\.brokecrm\.cloud\/[a-z-]+$/);
       JSON.parse((await page.locator('script[type="application/ld+json"]').textContent()) ?? "");
     }
+  });
+
+  test("logging out of the demo leads back to the landing page", async ({ page }) => {
+    await page.setViewportSize({ width: 1280, height: 900 });
+    await page.goto("/?demo");
+    await page.getByRole("complementary", { name: "Get this CRM for your team" }).getByRole("button", { name: "Close" }).click();
+    // The user menu is the avatar, the last button of the header.
+    await page.getByRole("navigation").first().getByRole("button").last().click();
+    await page.getByRole("menuitem", { name: /log ?out/i }).click();
+    await expect(page.getByRole("heading", { level: 1, name: "The CRM for teams with no CRM budget." })).toBeVisible();
+    await expect(page).toHaveURL(/\/$/);
+    // and the demo opens again, signed in
+    await page.goto("/?demo");
+    await expect(page.getByRole("link", { name: "Deals" }).first()).toBeVisible();
   });
 
   test("the sign-in form links to both", async ({ page }) => {
