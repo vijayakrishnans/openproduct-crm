@@ -12,7 +12,7 @@ export function slugify(input: string, maxLen = 48): string {
     .normalize("NFKD")
     .replace(/[\u0300-\u036f]/g, "") // strip diacritics
     .replace(/[^a-z0-9]+/g, "-") // non-alphanumerics -> hyphen
-    .replace(/^-+|-+$/g, ""); // trim edge hyphens
+    .replace(/^-|-$/g, ""); // trim edge hyphens (runs are already collapsed)
   // Truncate, then re-trim any hyphen the cut may have left dangling.
-  return base.slice(0, maxLen).replace(/-+$/g, "");
+  return base.slice(0, maxLen).replace(/-$/, "");
 }

@@ -15,7 +15,7 @@ import { parseOrgIdInput } from "../ids.js";
 import { emitEvent } from "../events-client.js";
 
 const ALLOWED_REASONS = new Set(["bounce", "complaint", "manual", "unsubscribe"]);
-const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+const EMAIL_RE = /^[^\s@]+@[^\s@.]+(?:\.[^\s@.]+)+$/;
 
 export interface CreateSuppressionDeps {
   repo?: NotificationsRepository;

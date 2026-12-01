@@ -11,7 +11,7 @@ import {
   buildIdempotencyKey,
 } from "@saas/notifications-client";
 
-const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+const EMAIL_RE = /^[^\s@]+@[^\s@.]+(?:\.[^\s@.]+)+$/;
 
 /**
  * Pre-org sentinel `orgId` for identity-level transactional notifications.

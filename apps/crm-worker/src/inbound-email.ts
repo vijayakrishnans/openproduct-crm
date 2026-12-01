@@ -37,7 +37,7 @@ interface Party {
   name: string;
 }
 
-const EMAIL_RE = /^[^\s@<>]+@[^\s@<>]+\.[^\s@<>]+$/;
+const EMAIL_RE = /^[^\s@<>]+@[^\s@<>.]+(?:\.[^\s@<>.]+)+$/;
 
 function party(entry: { address?: string | undefined; name?: string | undefined } | undefined): Party | null {
   const email = (entry?.address ?? "").trim().toLowerCase();

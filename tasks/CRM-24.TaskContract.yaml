@@ -1,0 +1,22 @@
+# Task CRM-24, minted in Orunbase with this contract inline.
+apiVersion: orun.io/v1
+kind: TaskContract
+metadata:
+  name: CRM-24
+spec:
+  goal: "The open CodeQL alerts on the repo are closed: regexes that backtrack on hostile input are rewritten to run in linear time, and the crm-web sign-in error is kept in sessionStorage as a short code rather than a message."
+  affects:
+    - apps/identity-worker/**
+    - apps/membership-worker/**
+    - apps/notifications-worker/**
+    - apps/projects-worker/**
+    - apps/crm-worker/**
+    - apps/crm-web/**
+    - apps/web-console-next/**
+    - packages/sdk/**
+    - tasks/**
+  doneWhen:
+    - "CodeQL on main reports no open js/polynomial-redos alerts"
+    - "crm-web stores only a reason code under its OAuth error key and shows the same messages as before"
+    - "typecheck and tests pass for every touched package"
+  gates: []

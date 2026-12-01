@@ -37,9 +37,16 @@ export interface TemplateRenderOptions {
   appUrl?: string;
 }
 
+/** Drops trailing slashes without a regex (`/\/+$/` backtracks on long runs of slashes). */
+function trimTrailingSlashes(value: string): string {
+  let end = value.length;
+  while (end > 0 && value.charCodeAt(end - 1) === 47) end--;
+  return value.slice(0, end);
+}
+
 /** The sign-in address of the web app, or null when none is configured. */
 function signInUrl(opts: TemplateRenderOptions): string | null {
-  const base = (opts.appUrl ?? "").trim().replace(/\/+$/, "");
+  const base = trimTrailingSlashes((opts.appUrl ?? "").trim());
   if (!/^https:\/\/[a-z0-9.-]+(:\d+)?$/i.test(base)) return null;
   return `${base}/#/login`;
 }
