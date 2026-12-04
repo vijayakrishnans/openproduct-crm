@@ -5,7 +5,7 @@ checks for before it carries on.
 
 ## Open
 
-### Terms and privacy policy: one blank and a review (owner)
+### Terms and privacy policy: a review (owner)
 
 - **Why:** https://www.brokecrm.cloud/terms.html and `/privacy.html` are
   live as plain-language drafts written by the agent from what the product
@@ -13,15 +13,16 @@ checks for before it carries on.
 - **Filled (4 December 2026):** the operator is Sourceplane Technologies
   Private Limited (India), and requests go to
   vijayakrishnan.kartha@orunbase.com.
-- **Blank the owner must fill:** governing law. The terms name none.
+- **Governing law (4 December 2026):** the laws of India, with consumers
+  keeping their own country's mandatory protections (terms section 12).
 - **Promises in them the owner must keep:** delete an account's or
   organization's data within 30 days of a request (there is no button for
   it; it is done by hand in the database), give 30 days' notice before
   ending the service, and tell users of a breach.
 - **Also:** Google's OAuth consent screen asks for a privacy policy URL and
   a terms URL; these two are the ones to give.
-- **Unblock signal:** the owner names the three, and says whether a lawyer
-  should look before they stay.
+- **Unblock signal:** the owner says whether a lawyer
+  should look before the pages stay as they are.
 
 ### The prod smoke (needs a prod credential)
 
