@@ -90,3 +90,23 @@ test("someone without a session signs in on the page first", async ({ page }) =>
   await expect(page.getByLabel("Email")).toBeVisible();
   await expect(page.getByText("Claude wants to connect to BrokeCRM")).toBeVisible();
 });
+
+test("the consent step names the signed-in account and can switch to another", async ({ page, workspace }) => {
+  await signIn(page, workspace.owner.email);
+  await expect(page.getByRole("link", { name: "Dashboard" })).toBeVisible();
+  const session = await page.evaluate(() => JSON.parse(window.localStorage.getItem("openproduct-crm.session")!));
+  let approved = false;
+  await page.route("**/v1/oauth/clients/oac_test**", (route) => json(route, { client: { id: "oac_test", name: "Claude" } }));
+  await page.route("**/v1/oauth/authorize", async (route) => {
+    approved = true;
+    await json(route, { redirectTo: `${CALLBACK}?code=x` });
+  });
+
+  await open(page, session.orgId);
+  await expect(page.getByTestId("signed-in-as")).toHaveText(workspace.owner.email);
+  await page.getByRole("button", { name: "Not you? Switch" }).click();
+
+  await expect(page.getByLabel("Email")).toBeVisible();
+  expect(await page.evaluate(() => window.localStorage.getItem("openproduct-crm.session"))).toBeNull();
+  expect(approved).toBe(false);
+});

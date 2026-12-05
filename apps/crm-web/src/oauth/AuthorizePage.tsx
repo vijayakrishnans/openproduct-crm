@@ -6,6 +6,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import {
   completeLogin,
+  getAuthProvider,
   listOrganizations,
   startLogin,
   type LoginChallenge,
@@ -69,7 +70,7 @@ function returnError(params: Params, error: string, description: string) {
 
 type Step =
   | { name: "checking" }
-  | { name: "invalid"; message: string }
+  | { name: "invalid"; message: string; canSwitch?: boolean }
   | { name: "email" }
   | { name: "code"; email: string; challenge: LoginChallenge }
   | { name: "consent"; organizations: Organization[] }
@@ -95,6 +96,7 @@ export const AuthorizePage = () => {
         message: wantedOrg
           ? "This app asked for an organization you are not a member of. Sign in with the account that is."
           : "Your account has no organization yet. Create one in BrokeCRM first.",
+        canSwitch: true,
       });
       return;
     }
@@ -189,6 +191,17 @@ export const AuthorizePage = () => {
     }
   });
 
+  // A browser that is already signed in to BrokeCRM lands straight on the
+  // consent step. Signing out here (server session too) lets the person
+  // connect the app as someone else without leaving the flow.
+  const switchAccount = run(async () => {
+    await getAuthProvider().logout(undefined);
+    setEmail("");
+    setCode("");
+    setOrgId("");
+    setStep({ name: "email" });
+  });
+
   const deny = () => {
     setStep({ name: "redirecting" });
     returnError(params, "access_denied", "The user declined access");
@@ -213,9 +226,16 @@ export const AuthorizePage = () => {
         ) : null}
 
         {step.name === "invalid" ? (
-          <p role="alert" className="text-center text-sm">
-            {step.message}
-          </p>
+          <div className="space-y-4">
+            <p role="alert" className="text-center text-sm">
+              {step.message}
+            </p>
+            {step.canSwitch ? (
+              <Button type="button" variant="outline" className="w-full" disabled={busy} onClick={() => switchAccount()}>
+                Use a different account
+              </Button>
+            ) : null}
+          </div>
         ) : null}
 
         {step.name === "email" ? (
@@ -268,8 +288,19 @@ export const AuthorizePage = () => {
 
         {step.name === "consent" ? (
           <div className="space-y-4">
+            <div className="rounded-md border p-3 flex items-center justify-between gap-2">
+              <div className="min-w-0">
+                <p className="text-xs text-muted-foreground">Signed in as</p>
+                <p className="text-sm font-medium truncate" data-testid="signed-in-as">
+                  {signedInAs ?? "your BrokeCRM account"}
+                </p>
+              </div>
+              <Button type="button" variant="link" className="shrink-0 px-0" disabled={busy} onClick={() => switchAccount()}>
+                Not you? Switch
+              </Button>
+            </div>
             <p className="text-sm text-muted-foreground">
-              {clientName} will act as you{signedInAs ? ` (${signedInAs})` : ""} in this organization's CRM: it can
+              {clientName} will act as this account in the organization's CRM: it can
               read and change contacts, companies, deals, notes and tasks. It cannot delete anything, and it loses
               access if you leave the organization.
             </p>
