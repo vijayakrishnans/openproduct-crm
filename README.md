@@ -33,7 +33,7 @@ The CRM is deployed on stage and prod:
 - **API** — `/v1/organizations/:orgId/crm/…` behind the one public edge;
   another organization's record answers `404`.
 - **MCP** — one address, `https://mcp.brokecrm.cloud/mcp`, signed in with
-  OAuth or an organization API key; thirteen typed tools, no free-form SQL.
+  OAuth or an organization API key; fourteen typed tools, no free-form SQL.
 - **Platform** — CRM events in the audit log and as webhooks, seats in
   metering, a contact limit per plan.
 

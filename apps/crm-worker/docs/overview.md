@@ -45,10 +45,15 @@ up also write.
 
 Tools: `search`, `list`, `get`, `dashboard` (read); `create_contact`,
 `update_contact`, `create_company`, `update_company`, `create_deal`,
-`update_deal`, `add_note`, `create_task`, `complete_task` (write). Each has a
-closed JSON Schema, checked before anything runs, and calls the same handler
-as the matching REST route inside the organization's transaction. There is no
-free-form SQL and no tool deletes or merges.
+`update_deal`, `create_tag`, `add_note`, `create_task`, `complete_task`
+(write). Each has a closed JSON Schema, checked before anything runs, and
+calls the same handler as the matching REST route inside the organization's
+transaction. There is no free-form SQL and no tool deletes or merges.
+
+`create_tag` answers with the organization's existing tag when one already has
+that name, ignoring case and surrounding spaces, so an assistant that retries
+does not leave duplicates. The color is one of the web app's, and its default
+when left out. The REST route and the web app still allow two tags of one name.
 
 ## What the CRM tells the platform, and what the plan tells the CRM
 

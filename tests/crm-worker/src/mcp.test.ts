@@ -153,6 +153,26 @@ describe("MCP server", () => {
       expect(reopened.data.done_date).toBeNull();
     });
 
+    it("creates a tag, with the default color when none is given, and puts it on a contact", async () => {
+      const tag = await tool(keyA, A, "create_tag", { name: "  Beta tester " });
+      expect(tag).toMatchObject({ isError: false, data: { name: "Beta tester", color: "#eddcd2" } });
+      ids["tag"] = tag.data.id;
+      const colored = await tool(keyA, A, "create_tag", { name: "Partner", color: "#99c1de" });
+      expect(colored.data).toMatchObject({ name: "Partner", color: "#99c1de" });
+
+      const contact = await tool(keyA, A, "update_contact", { id: ids["contact"], tags: [ids["tag"]] });
+      expect(contact.data.tags).toEqual([ids["tag"]]);
+    });
+
+    it("answers with the existing tag when the name is taken, and creates none", async () => {
+      for (const name of ["Beta tester", "BETA TESTER "]) {
+        const again = await tool(keyA, A, "create_tag", { name, color: "#99c1de" });
+        expect(again).toEqual({ isError: false, data: { id: ids["tag"], name: "Beta tester", color: "#eddcd2" } });
+      }
+      const tags = await tool(keyA, A, "list", { resource: "tags" });
+      expect(tags.data.items.map((t: any) => t.name)).toEqual(["Beta tester", "Partner"]);
+    });
+
     it("refuses arguments outside a tool's schema, before touching the database", async () => {
       const cases: [string, Record<string, unknown>, RegExp][] = [
         ["create_company", {}, /name is required/],
@@ -163,6 +183,9 @@ describe("MCP server", () => {
         ["get", { resource: "contacts", id: "1; drop table crm.contacts" }, /must be integer/],
         ["list", { resource: "contacts", perPage: 5000 }, /at most 100/],
         ["search", { query: "x", resources: ["passwords"] }, /must be one of/],
+        ["create_tag", {}, /name is required/],
+        ["create_tag", { name: "x", color: "red; background: url(x)" }, /must be one of/],
+        ["create_tag", { name: "x", org_id: ORG_B }, /org_id is not a known field/],
         ["add_note", { text: "x" }, /exactly one/],
         ["add_note", { text: "x", contact_id: 1, deal_id: 1 }, /exactly one/],
       ];
@@ -171,6 +194,8 @@ describe("MCP server", () => {
         expect(res.isError).toBe(true);
         expect(res.data.error.message).toMatch(message);
       }
+      const blank = await tool(keyA, A, "create_tag", { name: "   " });
+      expect(blank).toMatchObject({ isError: true, data: { error: { code: "validation_failed" } } });
     });
 
     it("reports a failed call as a tool error and leaves nothing behind", async () => {
@@ -190,6 +215,10 @@ describe("MCP server", () => {
         const res = await tool(readOnlyA, A, t.name, { id: ids["contact"], name: "x", stage: "x", text: "x", contact_id: ids["contact"] });
         expect(res.isError).toBe(true);
       }
+      for (const name of ["Reader's tag", "Beta tester"]) {
+        const tag = await tool(readOnlyA, A, "create_tag", { name });
+        expect(tag).toMatchObject({ isError: true, data: { error: { code: "forbidden" } } });
+      }
       const unchanged = await tool(keyA, A, "get", { resource: "contacts", id: ids["contact"] });
       expect(unchanged.data.title).toBe("Countess");
     });
@@ -203,10 +232,11 @@ describe("MCP server", () => {
             ["tools/call", { name: "search", arguments: { query: "ada" } }],
             ["tools/call", { name: "get", arguments: { resource: "contacts", id: ids["contact"] } }],
             ["tools/call", { name: "update_contact", arguments: { id: ids["contact"], title: "pwned" } }],
+            ["tools/call", { name: "create_tag", arguments: { name: "Beta tester" } }],
           ] as const) {
             const res = await rpc(caller, A, method, params);
             expect(res.status).toBe(404);
-            expect(JSON.stringify(res.body)).not.toMatch(/ada|lovelace|acme/i);
+            expect(JSON.stringify(res.body)).not.toMatch(/ada|lovelace|acme|beta/i);
           }
         }
         expect((await rpc(null, A, "tools/list")).status).toBe(401);
@@ -221,6 +251,13 @@ describe("MCP server", () => {
         expect(attach.isError).toBe(true);
         const note = await tool(keyB, B, "add_note", { contact_id: ids["contact"], text: "from B" });
         expect(note.isError).toBe(true);
+
+        // A name org A uses is free in org B: B gets a tag of its own.
+        const tag = await tool(keyB, B, "create_tag", { name: "Beta tester", color: "#99c1de" });
+        expect(tag).toMatchObject({ isError: false, data: { name: "Beta tester", color: "#99c1de" } });
+        expect(tag.data.id).not.toBe(ids["tag"]);
+        const tagsOfB = await tool(keyB, B, "list", { resource: "tags" });
+        expect(tagsOfB.data.items.map((t: any) => t.id)).toEqual([tag.data.id]);
 
         for (const [name, args] of [
           ["search", { query: "ada" }],
@@ -241,6 +278,8 @@ describe("MCP server", () => {
         expect(contact.data).toMatchObject({ title: "Countess", first_name: "Ada" });
         const deal = await tool(keyA, A, "get", { resource: "deals", id: ids["deal"] });
         expect(deal.data.stage).toBe("won");
+        const tags = await tool(keyA, A, "list", { resource: "tags" });
+        expect(tags.data.items.map((t: any) => t.name)).toEqual(["Beta tester", "Partner"]);
         const notes = await tool(keyA, A, "list", { resource: "contact_notes" });
         expect(notes.data.items.map((n: any) => n.text)).toEqual(["Met at the fair"]);
       });
