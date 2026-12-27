@@ -90,7 +90,7 @@ every use. Removing the person from the organization ends the access at once.
 2. Point the MCP client at `https://mcp.brokecrm.cloud/mcp` with the header
    `Authorization: Bearer <the key>`; the key says which organization. The
    CRM's profile page shows the URL.
-3. `tools/list` should answer thirteen tools. On an organization's own path, a `404`
+3. `tools/list` should answer fourteen tools. On an organization's own path, a `404`
    means the key does not belong to that organization; a tool result with `forbidden` means its role
    cannot write.
 

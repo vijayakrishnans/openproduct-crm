@@ -12,7 +12,7 @@ import { companyLogo, contactAvatar, type Fetch } from "./favicons.js";
 import { errorResponse, forbidden, notFound, successResponse, validationError } from "./http.js";
 import { checkContactsLimit, type PlatformWork } from "./platform.js";
 import { parseListQuery } from "./query.js";
-import { SEARCH_RESOURCES, type ResourceDef } from "./resources.js";
+import { RESOURCES, SEARCH_RESOURCES, type ResourceDef } from "./resources.js";
 
 export interface Ctx {
   tx: SqlExecutor;
@@ -152,6 +152,21 @@ export async function handleCreate(ctx: Ctx, def: ResourceDef, body: Body | null
   const [doc] = documents(result.rows);
   if (doc) announceCreated(ctx, def, doc);
   return successResponse(doc, ctx.requestId, 201);
+}
+
+/** Creates a tag, or answers with the organization's tag of that name (the
+ *  oldest, ignoring case and surrounding spaces) when there already is one. */
+export async function handleCreateTag(ctx: Ctx, name: string, color: string): Promise<Response> {
+  const trimmed = name.trim();
+  const existing = await ctx.tx.execute(
+    `SELECT ${DOC} FROM crm.tags t
+     WHERE t.org_id = $1::text::uuid AND lower(btrim(t.name)) = lower($2::text)
+     ORDER BY t.id LIMIT 1`,
+    [ctx.scope.orgId, trimmed],
+  );
+  const [doc] = documents(existing.rows);
+  if (doc) return successResponse(doc, ctx.requestId);
+  return handleCreate(ctx, RESOURCES.get("tags")!, { name: trimmed, color });
 }
 
 /** Refuses one more contact when the organization's plan is full. */

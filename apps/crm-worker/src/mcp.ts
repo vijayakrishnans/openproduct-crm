@@ -9,6 +9,7 @@
 // and no tool deletes anything.
 import {
   handleCreate,
+  handleCreateTag,
   handleDashboard,
   handleGet,
   handleList,
@@ -113,6 +114,21 @@ const DEAL_FIELDS = {
   expected_closing_date: { type: "string", description: "YYYY-MM-DD" },
   archived_at: { type: ["string", "null"], description: "Set to archive the deal, null to unarchive" },
 };
+
+// The colors the web app offers (crm-web's tags/colors.ts): light enough for
+// the black text of a tag. The first is its default.
+const TAG_COLORS = [
+  "#eddcd2",
+  "#fff1e6",
+  "#fde2e4",
+  "#fad2e1",
+  "#c5dedd",
+  "#dbe7e4",
+  "#f0efeb",
+  "#d6e2e9",
+  "#bcd4e6",
+  "#99c1de",
+] as const;
 
 function query(args: Json, keys: string[]): URLSearchParams {
   const params = new URLSearchParams();
@@ -235,6 +251,21 @@ export const TOOLS: ToolDef[] = [
     writes: true,
     inputSchema: object({ id, ...DEAL_FIELDS }, ["id"]),
     run: (ctx, args) => handleUpdate(ctx, table("deals"), String(args["id"]), without(args, "id")),
+  },
+  {
+    name: "create_tag",
+    title: "Create a tag",
+    description:
+      "Create a tag, to put on contacts through their `tags`. If a tag of that name already exists, ignoring case, it is returned unchanged and none is created.",
+    writes: true,
+    inputSchema: object(
+      {
+        name: text,
+        color: { type: "string", enum: [...TAG_COLORS], description: `Background color; ${TAG_COLORS[0]} when left out` },
+      },
+      ["name"],
+    ),
+    run: (ctx, args) => handleCreateTag(ctx, String(args["name"]), String(args["color"] ?? TAG_COLORS[0])),
   },
   {
     name: "add_note",
